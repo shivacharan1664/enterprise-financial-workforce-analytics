@@ -1,0 +1,34 @@
+import os
+import pandas as pd
+
+# 1. Define file paths relative to the project root
+RAW_DATA_PATH = os.path.join("data", "tcs_financials_raw.csv")
+CLEANED_DATA_PATH = os.path.join("data", "tcs_financials_cleaned.csv")
+
+def run_pipeline():
+    print("Loading raw TCS financial and workforce data...")
+    df = pd.read_csv(RAW_DATA_PATH)
+
+    # 2. Data Validation & Cleaning
+    df.dropna(inplace=True)
+    df.drop_duplicates(subset=["Quarter"], inplace=True)
+
+    # 3. Feature Engineering (KPI Calculations)
+    df["Operating_Margin_Pct"] = round((df["Operating_Profit_Cr"] / df["Revenue_Cr"]) * 100, 2)
+    df["Net_Margin_Pct"] = round((df["Net_Income_Cr"] / df["Revenue_Cr"]) * 100, 2)
+    df["Revenue_Per_Employee_Lakhs"] = round((df["Revenue_Cr"] * 100) / df["Total_Headcount"], 2)
+    df["QoQ_Growth_Pct"] = round(df["Revenue_Cr"].pct_change() * 100, 2).fillna(0.0)
+
+    # 4. Export Cleaned Dataset for Power BI
+    df.to_csv(CLEANED_DATA_PATH, index=False)
+    print(f"Success! Cleaned data saved to {CLEANED_DATA_PATH}\n")
+
+    # 5. Print Summary KPIs to Console
+    print("--- Executive Summary (FY23 - FY25) ---")
+    print(f"Total 3-Year Revenue: ₹{df['Revenue_Cr'].sum():,.0f} Cr")
+    print(f"Average Operating Margin: {df['Operating_Margin_Pct'].mean():.2f}%")
+    print(f"Average Attrition Rate: {df['Attrition_Rate_Pct'].mean():.2f}%")
+    print(f"Peak Revenue per Employee: ₹{df['Revenue_Per_Employee_Lakhs'].max():.2f} Lakhs")
+
+if __name__ == "__main__":
+    run_pipeline()
